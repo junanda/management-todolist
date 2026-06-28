@@ -1,0 +1,38 @@
+# ---- Environment & secrets ----
+.env
+.env.local
+*.env
+!.env.example
+!**/.env.example
+
+# ---- OS / Editor ----
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# ---- Go (backend) ----
+backend/bin/
+backend/tmp/
+*.test
+*.out
+coverage.out
+coverage.html
+
+# ---- Node (frontend) ----
+node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---- Docker ----
+*.local.yml
+
+# ---- Misc ----
+*.log
+.cache/
