@@ -18,6 +18,10 @@ tidy: ## Sync go.mod/go.sum
 run: ## Run the API server
 	go run ./cmd/api
 
+.PHONY: seed
+seed: ## Seed a demo user (demo@taskflow.app / Password123!) and sample tasks
+	go run ./cmd/seed
+
 .PHONY: build
 build: ## Compile the API binary
 	go build -o $(BINARY) ./cmd/api
