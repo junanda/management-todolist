@@ -9,11 +9,11 @@ const navItems = [
   { to: '/calendar', label: 'Calendar', icon: Calendar },
 ]
 
-export function Sidebar() {
+export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { logout } = useAuth()
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col bg-sidebar text-sidebar-foreground">
+    <aside className="flex h-full w-60 shrink-0 flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex items-center gap-2 px-6 py-5 text-white">
         <BarChart3 className="h-6 w-6 text-primary" />
         <span className="text-lg font-bold">TaskFlow</span>
@@ -24,6 +24,7 @@ export function Sidebar() {
           <NavLink
             key={to}
             to={to}
+            onClick={onNavigate}
             className={({ isActive }) =>
               cn(
                 'flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors',

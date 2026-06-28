@@ -138,6 +138,7 @@ func newRouter(cfg *config.Config, logger *slog.Logger, pool *pgxpool.Pool, rdb 
 	taskHandler := handler.NewTaskHandler(taskService)
 
 	r.Route("/api/v1", func(r chi.Router) {
+		r.Use(mw.SecureHeaders)
 		r.Route("/auth", func(r chi.Router) {
 			authHandler.RegisterRoutes(r, authenticator, authRateLimiter)
 		})
