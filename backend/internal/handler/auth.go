@@ -62,6 +62,16 @@ type authResponse struct {
 	ExpiresAt   time.Time `json:"expires_at"`
 }
 
+// Register godoc
+// @Summary  Register a new account
+// @Tags     auth
+// @Accept   json
+// @Produce  json
+// @Param    request body     registerRequest true "Registration details"
+// @Success  201     {object} authResponse
+// @Failure  409     {object} response.ErrorBody
+// @Failure  422     {object} response.ErrorBody
+// @Router   /auth/register [post]
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var req registerRequest
 	if !decodeAndValidate(w, r, &req) {
@@ -76,6 +86,15 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	response.JSON(w, http.StatusCreated, h.authResponse(result))
 }
 
+// Login godoc
+// @Summary  Log in and receive an access token (sets a refresh cookie)
+// @Tags     auth
+// @Accept   json
+// @Produce  json
+// @Param    request body     loginRequest true "Credentials"
+// @Success  200     {object} authResponse
+// @Failure  401     {object} response.ErrorBody
+// @Router   /auth/login [post]
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	var req loginRequest
 	if !decodeAndValidate(w, r, &req) {
@@ -90,6 +109,13 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	response.JSON(w, http.StatusOK, h.authResponse(result))
 }
 
+// Refresh godoc
+// @Summary  Rotate the refresh cookie and issue a new access token
+// @Tags     auth
+// @Produce  json
+// @Success  200 {object} authResponse
+// @Failure  401 {object} response.ErrorBody
+// @Router   /auth/refresh [post]
 func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie(refreshCookieName)
 	if err != nil || cookie.Value == "" {
@@ -106,6 +132,13 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 	response.JSON(w, http.StatusOK, h.authResponse(result))
 }
 
+// Logout godoc
+// @Summary  Revoke the current access token and refresh session
+// @Tags     auth
+// @Security BearerAuth
+// @Success  204
+// @Failure  401 {object} response.ErrorBody
+// @Router   /auth/logout [post]
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	claims, ok := mw.ClaimsFromContext(r.Context())
 	if !ok {
@@ -126,6 +159,14 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// Me godoc
+// @Summary  Get the authenticated user
+// @Tags     auth
+// @Security BearerAuth
+// @Produce  json
+// @Success  200 {object} map[string]interface{}
+// @Failure  401 {object} response.ErrorBody
+// @Router   /auth/me [get]
 func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 	userID, ok := mw.UserIDFromContext(r.Context())
 	if !ok {

@@ -51,3 +51,7 @@ migrate-down: ## Roll back last migration
 .PHONY: sqlc
 sqlc: ## Generate type-safe DB code from SQL
 	sqlc generate
+
+.PHONY: swagger
+swagger: ## Regenerate the OpenAPI/Swagger docs from handler annotations
+	swag init -g cmd/api/main.go -o docs --parseInternal --parseDependency

@@ -16,7 +16,9 @@ import (
 	"github.com/go-chi/cors"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
+	httpSwagger "github.com/swaggo/http-swagger/v2"
 
+	_ "github.com/squad2/taskflow/docs" // generated OpenAPI spec
 	"github.com/squad2/taskflow/internal/config"
 	"github.com/squad2/taskflow/internal/handler"
 	mw "github.com/squad2/taskflow/internal/middleware"
@@ -25,6 +27,14 @@ import (
 	"github.com/squad2/taskflow/internal/service"
 )
 
+// @title           TaskFlow API
+// @version         1.0
+// @description      To-Do List & Calendar API. Authenticate via /auth/login, then
+// @description      send the access token as `Authorization: Bearer <token>`.
+// @BasePath         /api/v1
+// @securityDefinitions.apikey BearerAuth
+// @in               header
+// @name             Authorization
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	slog.SetDefault(logger)
@@ -110,6 +120,9 @@ func newRouter(cfg *config.Config, logger *slog.Logger, pool *pgxpool.Pool, rdb 
 	health := handler.NewHealthHandler(pool, rdb)
 	r.Get("/healthz", health.Health)
 
+	// Swagger UI at /swagger/index.html (spec served at /swagger/doc.json).
+	r.Get("/swagger/*", httpSwagger.Handler(httpSwagger.URL("/swagger/doc.json")))
+
 	// --- Auth wiring ---
 	jwtMgr := appjwt.NewManager(cfg.JWTSecret)
 	userRepo := repository.NewUserRepository(pool)
@@ -120,11 +133,17 @@ func newRouter(cfg *config.Config, logger *slog.Logger, pool *pgxpool.Pool, rdb 
 	authenticator := mw.Authenticator(jwtMgr, sessionStore)
 	authRateLimiter := mw.RateLimiter(rdb, 10, time.Minute)
 
+	// --- Task wiring ---
+	taskService := service.NewTaskService(repository.NewTaskRepository(pool))
+	taskHandler := handler.NewTaskHandler(taskService)
+
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Route("/auth", func(r chi.Router) {
 			authHandler.RegisterRoutes(r, authenticator, authRateLimiter)
 		})
-		// Task routes are mounted in a later phase.
+		r.Route("/tasks", func(r chi.Router) {
+			taskHandler.RegisterRoutes(r, authenticator)
+		})
 	})
 
 	return r
