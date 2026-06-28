@@ -55,7 +55,7 @@ func writeServiceError(w http.ResponseWriter, err error) {
 		response.Error(w, http.StatusUnauthorized, "INVALID_CREDENTIALS", "invalid email or password", nil)
 	case errors.Is(err, domain.ErrInvalidToken):
 		response.Error(w, http.StatusUnauthorized, "INVALID_TOKEN", "invalid or expired token", nil)
-	case errors.Is(err, domain.ErrUserNotFound):
+	case errors.Is(err, domain.ErrUserNotFound), errors.Is(err, domain.ErrTaskNotFound):
 		response.Error(w, http.StatusNotFound, "NOT_FOUND", "resource not found", nil)
 	default:
 		response.Error(w, http.StatusInternalServerError, "INTERNAL_ERROR", "an unexpected error occurred", nil)

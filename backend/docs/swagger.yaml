@@ -1,0 +1,427 @@
+basePath: /api/v1
+definitions:
+  github_com_squad2_taskflow_internal_domain.StatusSummary:
+    properties:
+      done:
+        type: integer
+      in_progress:
+        type: integer
+      not_started:
+        type: integer
+      total:
+        type: integer
+    type: object
+  github_com_squad2_taskflow_internal_pkg_response.ErrorBody:
+    properties:
+      code:
+        type: string
+      details: {}
+      message:
+        type: string
+    type: object
+  internal_handler.authResponse:
+    properties:
+      access_token:
+        type: string
+      expires_at:
+        type: string
+      token_type:
+        type: string
+      user: {}
+    type: object
+  internal_handler.createTaskRequest:
+    properties:
+      date:
+        type: string
+      description:
+        maxLength: 5000
+        type: string
+      priority:
+        enum:
+        - low
+        - mid
+        - high
+        type: string
+      status:
+        enum:
+        - not_started
+        - in_progress
+        - done
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        maxLength: 200
+        type: string
+    required:
+    - date
+    - title
+    type: object
+  internal_handler.loginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  internal_handler.registerRequest:
+    properties:
+      email:
+        maxLength: 255
+        type: string
+      name:
+        maxLength: 120
+        minLength: 1
+        type: string
+      password:
+        maxLength: 72
+        minLength: 8
+        type: string
+    required:
+    - email
+    - name
+    - password
+    type: object
+  internal_handler.taskResponse:
+    properties:
+      created_at:
+        type: string
+      date:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      priority:
+        type: string
+      status:
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  internal_handler.updateTaskRequest:
+    properties:
+      date:
+        type: string
+      description:
+        maxLength: 5000
+        type: string
+      priority:
+        enum:
+        - low
+        - mid
+        - high
+        type: string
+      status:
+        enum:
+        - not_started
+        - in_progress
+        - done
+        type: string
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        maxLength: 200
+        type: string
+    type: object
+info:
+  contact: {}
+  description: |-
+    To-Do List & Calendar API. Authenticate via /auth/login, then
+    send the access token as `Authorization: Bearer <token>`.
+  title: TaskFlow API
+  version: "1.0"
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.loginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_handler.authResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_squad2_taskflow_internal_pkg_response.ErrorBody'
+      summary: Log in and receive an access token (sets a refresh cookie)
+      tags:
+      - auth
+  /auth/logout:
+    post:
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_squad2_taskflow_internal_pkg_response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Revoke the current access token and refresh session
+      tags:
+      - auth
+  /auth/me:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_squad2_taskflow_internal_pkg_response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Get the authenticated user
+      tags:
+      - auth
+  /auth/refresh:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_handler.authResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_squad2_taskflow_internal_pkg_response.ErrorBody'
+      summary: Rotate the refresh cookie and issue a new access token
+      tags:
+      - auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Registration details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.registerRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/internal_handler.authResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_squad2_taskflow_internal_pkg_response.ErrorBody'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_squad2_taskflow_internal_pkg_response.ErrorBody'
+      summary: Register a new account
+      tags:
+      - auth
+  /tasks:
+    get:
+      parameters:
+      - description: Exact date (YYYY-MM-DD)
+        in: query
+        name: date
+        type: string
+      - description: Range start (YYYY-MM-DD)
+        in: query
+        name: from
+        type: string
+      - description: Range end (YYYY-MM-DD)
+        in: query
+        name: to
+        type: string
+      - description: Status filter
+        enum:
+        - not_started
+        - in_progress
+        - done
+        in: query
+        name: status
+        type: string
+      - description: Search in title/description
+        in: query
+        name: q
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_squad2_taskflow_internal_pkg_response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: List tasks (with optional filters)
+      tags:
+      - tasks
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Task to create
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.createTaskRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/internal_handler.taskResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_squad2_taskflow_internal_pkg_response.ErrorBody'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/github_com_squad2_taskflow_internal_pkg_response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Create a task
+      tags:
+      - tasks
+  /tasks/{id}:
+    delete:
+      parameters:
+      - description: Task ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_squad2_taskflow_internal_pkg_response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Delete a task
+      tags:
+      - tasks
+    get:
+      parameters:
+      - description: Task ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_handler.taskResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_squad2_taskflow_internal_pkg_response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Get a task by id
+      tags:
+      - tasks
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Task ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.updateTaskRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_handler.taskResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_squad2_taskflow_internal_pkg_response.ErrorBody'
+      security:
+      - BearerAuth: []
+      summary: Update a task (partial)
+      tags:
+      - tasks
+  /tasks/summary:
+    get:
+      parameters:
+      - description: Range start (YYYY-MM-DD)
+        in: query
+        name: from
+        type: string
+      - description: Range end (YYYY-MM-DD)
+        in: query
+        name: to
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_squad2_taskflow_internal_domain.StatusSummary'
+      security:
+      - BearerAuth: []
+      summary: Task count grouped by status
+      tags:
+      - tasks
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
