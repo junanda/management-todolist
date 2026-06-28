@@ -95,3 +95,39 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+/* react-day-picker theming to match the app palette. */
+.rdp-root {
+  --rdp-accent-color: var(--primary);
+  --rdp-accent-background-color: var(--accent);
+  --rdp-today-color: var(--primary);
+  --rdp-day-width: 2.5rem;
+  --rdp-day-height: 2.5rem;
+  --rdp-day_button-width: 2.5rem;
+  --rdp-day_button-height: 2.5rem;
+  margin: 0;
+  color: var(--foreground);
+}
+.rdp-day_button {
+  position: relative;
+}
+/* Dot indicator for days that have tasks. */
+.rdp-has-tasks .rdp-day_button::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--primary);
+}
+.rdp-selected .rdp-day_button {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: none;
+}
+.rdp-selected .rdp-day_button::after {
+  background: var(--primary-foreground);
+}
