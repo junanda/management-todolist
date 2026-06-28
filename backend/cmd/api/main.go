@@ -18,6 +18,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 
+	taskflowdb "github.com/squad2/taskflow/db"
 	_ "github.com/squad2/taskflow/docs" // generated OpenAPI spec
 	"github.com/squad2/taskflow/internal/config"
 	"github.com/squad2/taskflow/internal/handler"
@@ -50,6 +51,12 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+
+	// Apply database migrations before serving traffic.
+	if err := taskflowdb.RunMigrations(cfg.DatabaseURL); err != nil {
+		return err
+	}
+	logger.Info("database migrations applied")
 
 	// Root context cancelled on SIGINT/SIGTERM.
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
