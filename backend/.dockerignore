@@ -1,0 +1,8 @@
+bin/
+tmp/
+*.env
+.env
+!.env.example
+*.log
+*.out
+coverage.*
