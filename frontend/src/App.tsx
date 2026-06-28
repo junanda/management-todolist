@@ -6,6 +6,7 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { PlaceholderPage } from '@/pages/PlaceholderPage'
+import { TasksPage } from '@/features/tasks/TasksPage'
 
 export default function App() {
   return (
@@ -18,7 +19,7 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/tasks" element={<PlaceholderPage title="Tasks" />} />
+              <Route path="/tasks" element={<TasksPage />} />
               <Route path="/calendar" element={<PlaceholderPage title="Calendar" />} />
             </Route>
           </Route>
