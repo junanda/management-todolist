@@ -23,8 +23,12 @@ build: ## Compile the API binary
 	go build -o $(BINARY) ./cmd/api
 
 .PHONY: test
-test: ## Run tests with race detector
+test: ## Run unit tests with race detector
 	go test -race -cover ./...
+
+.PHONY: test-integration
+test-integration: ## Run integration tests (spins Postgres+Redis via testcontainers; needs Docker)
+	go test -tags=integration -race -cover ./...
 
 .PHONY: lint
 lint: ## Run golangci-lint (requires golangci-lint installed)
