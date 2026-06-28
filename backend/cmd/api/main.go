@@ -20,7 +20,9 @@ import (
 	"github.com/squad2/taskflow/internal/config"
 	"github.com/squad2/taskflow/internal/handler"
 	mw "github.com/squad2/taskflow/internal/middleware"
+	appjwt "github.com/squad2/taskflow/internal/pkg/jwt"
 	"github.com/squad2/taskflow/internal/repository"
+	"github.com/squad2/taskflow/internal/service"
 )
 
 func main() {
@@ -108,8 +110,21 @@ func newRouter(cfg *config.Config, logger *slog.Logger, pool *pgxpool.Pool, rdb 
 	health := handler.NewHealthHandler(pool, rdb)
 	r.Get("/healthz", health.Health)
 
+	// --- Auth wiring ---
+	jwtMgr := appjwt.NewManager(cfg.JWTSecret)
+	userRepo := repository.NewUserRepository(pool)
+	sessionStore := repository.NewSessionStore(rdb)
+	authService := service.NewAuthService(userRepo, sessionStore, jwtMgr, cfg.JWTAccessTTL, cfg.JWTRefreshTTL)
+	authHandler := handler.NewAuthHandler(authService, cfg.IsProduction())
+
+	authenticator := mw.Authenticator(jwtMgr, sessionStore)
+	authRateLimiter := mw.RateLimiter(rdb, 10, time.Minute)
+
 	r.Route("/api/v1", func(r chi.Router) {
-		// Auth and task routes are mounted in later phases.
+		r.Route("/auth", func(r chi.Router) {
+			authHandler.RegisterRoutes(r, authenticator, authRateLimiter)
+		})
+		// Task routes are mounted in a later phase.
 	})
 
 	return r
