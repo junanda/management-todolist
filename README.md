@@ -166,13 +166,41 @@ npm run lint            # oxlint
 
 ## ☁️ Deployment
 
-The app is container-ready. A typical setup:
+### Single VPS, one subdomain (recommended — self-contained, auto HTTPS)
 
-- **API** → any container host (Railway / Render / Fly.io). Provide `DATABASE_URL`,
-  `REDIS_URL`, `JWT_SECRET`, and `CORS_ALLOWED_ORIGINS`. Migrations run on boot.
-- **Frontend** → static hosting (Vercel / Netlify) or the bundled nginx image; set
-  `VITE_API_BASE_URL` to the deployed API URL at build time.
-- **Database / Redis** → managed Postgres and Redis instances.
+Runs the whole stack (Postgres + Redis + API + SPA) on one box behind **Caddy**,
+which terminates TLS (Let's Encrypt) and serves everything from a single origin —
+no CORS hassle, secure cookies. Sized to fit a 1 vCPU / 1 GB VPS.
+
+```bash
+# 1. DNS: point a subdomain at the VPS, e.g.
+#    taskflow.example.com  A  -> <VPS_PUBLIC_IP>
+# 2. Open firewall ports 80 and 443
+# 3. (1 GB box) add a swap file as a safety net
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+
+# 4. Deploy
+git clone https://github.com/junanda/management-todolist.git
+cd management-todolist
+cp .env.prod.example .env.prod         # set DOMAIN + strong secrets
+docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+
+# 5. Seed demo data (optional)
+docker compose --env-file .env.prod -f docker-compose.prod.yml exec api /app/seed
+```
+
+Caddy obtains a certificate automatically on first run; the app is then live at
+`https://<DOMAIN>` (API at `/api/v1`, Swagger at `/swagger/index.html`).
+
+### Managed PaaS (alternative)
+
+- **API** → any container host (Render / Koyeb / Fly.io / Cloud Run); provide
+  `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS`, and set
+  `APP_ENV=production`. Migrations run on boot.
+- **Frontend** → static hosting (Vercel / Netlify); set `VITE_API_BASE_URL` to the
+  API URL at build time.
+- **Database / Redis** → managed Postgres (e.g. Neon) and Redis (e.g. Upstash).
 
 ## ✅ Requirement Coverage
 
